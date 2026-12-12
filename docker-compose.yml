@@ -1,0 +1,72 @@
+services:
+  guacd:
+    container_name: guacd
+    image: guacamole/guacd
+    restart: unless-stopped
+    networks:
+      - guac_network
+
+  postgres:
+    container_name: postgres-guac
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: guacamole_db
+      POSTGRES_USER: guacamole_user
+      POSTGRES_PASSWORD: sKqDbrtJqYJxBx4s803gO4KHC # Change this password!
+    volumes:
+      - postgres_guac_data:/var/lib/postgresql/data
+    networks:
+      - guac_network
+
+  guacamole:
+    container_name: guacamole
+    image: guacamole/guacamole
+    restart: unless-stopped
+    # Removed ports: "80:8080", Nginx will handle external access
+    environment:
+      GUACAMOLE_HOME: /home/guacamole
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_HOSTNAME: postgres-guac
+      POSTGRESQL_DATABASE: guacamole_db
+      POSTGRESQL_USER: guacamole_user
+      POSTGRESQL_PASSWORD: sKqDbrtJqYJxBx4s803gO4KHC # This password should match the POSTGRES_PASSWORD set above
+    depends_on:
+      - guacd
+      - postgres
+    networks:
+      - guac_network
+
+  cert-generator:
+    image: alpine:latest
+    container_name: cert-generator
+    command: >
+      sh -c "apk add --no-cache openssl && openssl req -x509 -nodes -days 365 -newkey rsa:4096 -keyout /certs/guac.key -out /certs/guac.crt -subj '/CN=guacamole.local'"
+    volumes:
+      - cert_data:/certs
+    networks:
+      - guac_network
+
+  nginx:
+    container_name: nginx-proxy
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - cert_data:/etc/nginx/certs:ro
+    depends_on:
+      cert-generator:
+        condition: service_completed_successfully
+    networks:
+      - guac_network
+
+networks:
+  guac_network:
+    driver: bridge
+
+volumes:
+  postgres_guac_data:
+  cert_data:
