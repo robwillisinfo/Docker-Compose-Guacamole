@@ -1,2 +1,5 @@
 # Docker-Compose-Guacamole
-A simple docker-compose template to deploy Apache Guacamole, Postgres, and Nginx with HTTPS (Self-signed)
+A lightweight `docker-compose` template for deploying a full Apache Guacamole stack, including PostgreSQL for persistence and Nginx as a reverse proxy with self-signed HTTPS support.
+
+## Blog post with all the most update details and commands
+https://www.robwillis.info/2026/12/guacamole-jumpbox-easy-deployment-configuration-guide/
